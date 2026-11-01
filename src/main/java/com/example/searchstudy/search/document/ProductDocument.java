@@ -11,7 +11,7 @@ import org.springframework.data.elasticsearch.annotations.FieldType;
 import org.springframework.data.elasticsearch.annotations.Setting;
 
 // DB의 Product와 별개인 검색용 문서. 인덱스 생성은 init-search 모드에서 명시적으로 수행한다.
-@Document(indexName = "study-products", createIndex = false)
+@Document(indexName = "#{@environment.getProperty('search.index-name', 'study-products')}", createIndex = false)
 @Setting(settingPath = "/elasticsearch/product-settings.json")
 @Getter
 @NoArgsConstructor

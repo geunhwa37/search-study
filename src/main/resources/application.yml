@@ -26,4 +26,5 @@ server:
   port: 18080
 
 search:
+  index-name: ${SEARCH_INDEX:study-products}
   index-batch-size: 500

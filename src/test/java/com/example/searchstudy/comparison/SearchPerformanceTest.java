@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -36,7 +37,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "spring.jpa.hibernate.ddl-auto=validate")
 @TestExecutionListeners(listeners = DependencyInjectionTestExecutionListener.class, inheritListeners = false)
-@Timeout(480)
+@Timeout(1200)
 class SearchPerformanceTest {
     private static final int WARMUP = 20;
     private static final int REPETITIONS = 100;
@@ -45,6 +46,7 @@ class SearchPerformanceTest {
     private static final String CONDITION = " WHERE deleted = false AND (LOWER(name) LIKE ? ESCAPE '!'"
             + " OR LOWER(COALESCE(description, '')) LIKE ? ESCAPE '!')";
     @LocalServerPort int port;
+    @Value("${search.index-name:study-products}") String indexName;
     @Autowired JdbcTemplate jdbc;
     @Autowired ObjectMapper mapper;
     @Autowired ElasticsearchClient elasticsearch;
@@ -59,11 +61,18 @@ class SearchPerformanceTest {
         assertThat(label).matches("[a-zA-Z0-9-]+");
         Path directory = Path.of("build", "reports", "performance", label);
         assertThat(Files.exists(directory)).as("과거 결과를 덮어쓰지 않는 새 이름 사용").isFalse();
+        String schema = jdbc.queryForObject("SELECT current_schema()", String.class);
+        String expectedSchema = System.getProperty("benchmark.expectedSchema", "public");
+        assertThat(schema).as("측정 대상 스키마 격리").isEqualTo(expectedSchema);
+        if (expectedSchema.equals("benchmark_100k")) {
+            assertThat(indexName).isEqualTo("study-products-benchmark-100k");
+        }
+        String originalFingerprint = originalFingerprint();
         long products = jdbc.queryForObject("SELECT count(*) FROM study_product WHERE deleted = false", Long.class);
-        long documents = elasticsearch.count(c -> c.index("study-products")).count();
+        long documents = elasticsearch.count(c -> c.index(indexName)).count();
         assertThat(products).isPositive();
         assertThat(documents).as("색인 문서 수와 상품 수 확인").isEqualTo(products);
-        var indexes = jdbc.queryForList("SELECT indexdef FROM pg_indexes WHERE schemaname = 'public' AND tablename = 'study_product' ORDER BY indexname", String.class);
+        var indexes = jdbc.queryForList("SELECT indexdef FROM pg_indexes WHERE schemaname = current_schema() AND tablename = 'study_product' ORDER BY indexname", String.class);
         String expected = System.getProperty("benchmark.expectedTrgmIndexes", "any");
         long trgmCount = indexes.stream().filter(index -> index.contains("gin_trgm_ops")).count();
         if (!expected.equals("any")) assertThat(trgmCount).isEqualTo(Long.parseLong(expected));
@@ -91,6 +100,7 @@ class SearchPerformanceTest {
                 .append(" / OS: ").append(System.getProperty("os.name"))
                 .append(" / 논리 프로세서: ").append(Runtime.getRuntime().availableProcessors()).append("\n")
                 .append("- PostgreSQL: ").append(dbVersion).append(" / ES: ").append(esVersion).append("\n")
+                .append("- DB 스키마: ").append(schema).append(" / ES 인덱스: ").append(indexName).append("\n")
                 .append("- 상품 수: ").append(products).append(" / ES 문서 수: ").append(documents).append("\n")
                 .append("- DB 데이터 지문: ").append(fingerprint).append("\n")
                 .append("- plan_cache_mode: ").append(jdbc.queryForObject("SHOW plan_cache_mode", String.class)).append("\n")
@@ -127,8 +137,13 @@ class SearchPerformanceTest {
             saveResults(directory, report, samples);
         }
         assertThat(fingerprint()).as("측정 중 DB 상품 데이터가 변하지 않아야 한다").isEqualTo(fingerprint);
+        assertThat(originalFingerprint()).as("원본 상품 테이블 보호").isEqualTo(originalFingerprint);
         assertThat(samples).hasSize(rounds * KEYWORDS.size() * REPETITIONS * 2);
         assertThat(samples).allMatch(sample -> sample.status() == 200 && sample.items() >= 0);
+    }
+
+    private String originalFingerprint() {
+        return jdbc.queryForObject("SELECT md5(string_agg(row_to_json(p)::text, '' ORDER BY id)) FROM public.study_product p", String.class);
     }
 
     private String fingerprint() {
