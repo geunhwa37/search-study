@@ -35,7 +35,7 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 tasks.named('test') {
-    useJUnitPlatform { excludeTags 'integration' }
+    useJUnitPlatform { excludeTags 'integration', 'indexing' }
 }
 
 // 로컬 PostgreSQL을 사용하는 통합 검사는 따로 실행한다.
@@ -45,4 +45,14 @@ tasks.register('integrationTest', Test) {
     useJUnitPlatform { includeTags 'integration' }
     timeout = java.time.Duration.ofMinutes(2)
     testLogging { events 'passed', 'failed', 'skipped' }
+}
+
+// 실제 전체 상품 색인·재실행 검사는 별도 작업으로 실행한다.
+tasks.register('indexingTest', Test) {
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform { includeTags 'indexing' }
+    timeout = java.time.Duration.ofMinutes(2)
+    testLogging { events 'passed', 'failed', 'skipped' }
+    shouldRunAfter integrationTest
 }

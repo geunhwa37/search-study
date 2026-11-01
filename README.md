@@ -19,7 +19,7 @@
 - [x] 한국어 상품 초기 데이터 준비
 - [x] DB 검색 API
 - [x] ES 연결·매핑·한국어 분석기
-- [ ] DB 상품 배치 색인
+- [x] DB 상품 배치 색인
 - [ ] ES 검색·필터·응답 구현
 - [ ] 비교 실험과 결과·한계 정리
 
@@ -123,7 +123,39 @@ ES 문서 식별용 id는 문자열, 숫자 정렬용 productId는 long으로 �
 `SearchIndexInitializer`가 없을 때만 study-products 인덱스를 만든다.
 기존 인덱스의 설정·데이터를 덮어쓰지 않으며, 일반 실행에서는 초기화 작업을 수행하지 않는다.
 기존 인덱스의 매핑을 바꾸려면 별도 변경·재색인 절차가 필요하다.
-현재는 빈 인덱스 준비 단계이며 DB 상품 색인과 ES 검색 API는 다음 단계에서 구현한다.
+상품 색인은 아래 모드에서 실행하며, ES 검색 API는 이후 단계에서 구현한다.
+
+## DB 상품 배치 색인
+
+서버와 상품 수정 작업을 멈춘 상태에서 실행한다.
+
+```powershell
+.\gradlew.bat bootRun --args="--spring.profiles.active=index-products --spring.main.web-application-type=none"
+```
+
+```text
+SearchIndexInitializer: 인덱스 준비
+  → ProductIndexRunner
+  → ProductIndexService: DB 500개 조회 → 문서 변환 → Bulk 저장 반복
+  → 마지막에 refresh하고 저장 문서 수 확인
+```
+
+배치 크기는 search.index-batch-size로 설정한다(1~5000, 기본 500).
+DB 조회는 마지막 ID 다음부터 진행한다. 배치별 읽기 트랜잭션을 끝내고 ES 저장 요청을 보낸다.
+상품 ID를 문서 ID로 사용하므로 재실행하면 같은 문서를 갱신한다.
+일부 Bulk 항목이 실패하면 예외로 중단한다. 원인을 해결한 뒤 재실행할 수 있다.
+이미 성공한 묶음은 남아 있으며 전체 색인이 하나의 트랜잭션으로 롤백되는 것은 아니다.
+DB에서 물리 삭제된 상품의 ES 문서 제거와 실시간 변경 동기화는 아직 구현하지 않았다.
+
+전체 색인·재실행 검사:
+
+```powershell
+.\gradlew.bat indexingTest
+```
+
+이 검사는 실제 study-products에 전체 DB 상품을 두 번 반영하고 문서 수와 샘플 내용을 확인한다.
+일반 test·integrationTest에서는 전체 색인을 실행하지 않는다.
+초기 검증에서는 9,707개를 500개씩 총 20묶음으로 처리했고, 재실행 후에도 문서 수가 9,707개로 유지됐다.
 
 ## 한국어 상품 초기 데이터 적재
 

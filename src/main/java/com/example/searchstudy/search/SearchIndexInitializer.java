@@ -5,11 +5,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.annotation.Order;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.stereotype.Component;
 
 @Component
-@Profile("init-search")
+@Profile({"init-search", "index-products"})
+@Order(0) // 상품을 넣기 전에 인덱스부터 준비한다.
 @RequiredArgsConstructor
 @Slf4j
 public class SearchIndexInitializer implements ApplicationRunner {

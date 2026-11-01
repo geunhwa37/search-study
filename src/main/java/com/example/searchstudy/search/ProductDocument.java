@@ -1,5 +1,6 @@
 package com.example.searchstudy.search;
 
+import com.example.searchstudy.product.Product;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -37,4 +38,10 @@ public class ProductDocument {
 
     @Field(type = FieldType.Boolean)
     private boolean deleted;
+
+    // DB Entity를 ES 문서로 변환한다. 이 메서드 자체는 저장하지 않는다.
+    public static ProductDocument fromProduct(Product product) {
+        return new ProductDocument(product.getId().toString(), product.getId(),
+                product.getName(), product.getDescription(), product.getCategory(), product.isDeleted());
+    }
 }
