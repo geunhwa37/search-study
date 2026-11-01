@@ -217,3 +217,15 @@ DB에서 물리 삭제된 상품의 ES 문서 제거와 실시간 변경 동기�
 같은 ID는 건너뛰므로 반복 실행해도 중복되지 않고, 기존 상품을 덮어쓰지 않는다.
 이후 자동 생성 ID는 저장된 최대 상품 ID 다음부터 시작하도록 맞춘다.
 일반 실행에서는 seed 프로필을 켜지 않으므로 복사 작업을 수행하지 않는다.
+
+## 검색 결과 비교 실험
+
+```powershell
+.\gradlew.bat comparisonTest
+```
+
+실제 상품을 수정하지 않고 같은 검색어의 DB·ES 상위 결과를 기록한다.
+코드는 `comparison/SearchComparisonTest`, 결과는 `build/reports/comparison/search-results.md`에 있다.
+[비교 목표와 1차 관찰](docs/comparison/README.md)에 기준과 한계를 정리했다.
+현재 OR 검색이 여러 단어 중 일부만 맞는 상품도 반환하는 문제가 있어 다음 실험에서 검색 조건을 비교한다.
+품질 관찰 단계이며 속도 개선은 아직 측정하지 않았다.
