@@ -10,6 +10,16 @@ spring:
       # 로컬 학습용: Product 엔티티에 맞춰 study_product 테이블을 준비한다.
       ddl-auto: update
     open-in-view: false
+  elasticsearch:
+    uris: ${ES_URI:http://localhost:19200}
+    username: ${ES_USERNAME:elastic}
+    password: ${ES_PASSWORD:local_es_password}
+    connection-timeout: 3s
+    socket-timeout: 5s
+  data:
+    elasticsearch:
+      repositories:
+        enabled: false
 
 server:
   address: 127.0.0.1

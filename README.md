@@ -18,7 +18,8 @@
 - [x] 상품 모델과 DB 연결
 - [x] 한국어 상품 초기 데이터 준비
 - [x] DB 검색 API
-- [ ] ES 매핑·분석기와 배치 색인
+- [x] ES 연결·매핑·한국어 분석기
+- [ ] DB 상품 배치 색인
 - [ ] ES 검색·필터·응답 구현
 - [ ] 비교 실험과 결과·한계 정리
 
@@ -28,7 +29,13 @@
 
 현재 Java 17, Spring Boot 3.4.5, Gradle 8.13을 사용한다.
 PostgreSQL에 JPA로 연결하며 기존 로컬 실습 DB 컨테이너를 사용한다.
-Elasticsearch·Nori 연동은 이후 구현 단계에서 추가한다.
+Elasticsearch 8.15.5와 Nori를 사용한다. ES의 접속 설정은 다음 환경변수로 바꿀 수 있다.
+
+| ES 설정 | 기본값 |
+| --- | --- |
+| ES_URI | http://localhost:19200 |
+| ES_USERNAME | elastic |
+| ES_PASSWORD | local_es_password (로컬 학습용) |
 
 | DB 설정 | 기본값 |
 | --- | --- |
@@ -89,7 +96,7 @@ ProductSearchController → ProductSearchService → ProductRepository → Postg
 
 ## 통합 검사
 
-실행 중인 로컬 PostgreSQL이 필요하다. 검사 상품은 각 테스트 후 롤백한다.
+실행 중인 로컬 PostgreSQL·Elasticsearch와 Nori가 필요하다. DB 검사 상품은 각 테스트 후 롤백한다.
 
 ```powershell
 .\gradlew.bat integrationTest
@@ -97,7 +104,26 @@ ProductSearchController → ProductSearchService → ProductRepository → Postg
 
 Controller부터 실제 DB까지 MockMvc로 검사한다. 모킹한 DB가 아니며 실제 TCP 서버 접속은 별도 확인한다.
 검색·카테고리·삭제 제외, 페이징, 입력 검증, LIKE 특수문자, 영문 대소문자 처리를 확인한다.
-기본 test 작업에서는 로컬 DB가 필요한 통합 검사를 제외한다.
+ES 검사에서는 실제 연결·매핑·한국어 분석을 확인한다. study-products 인덱스가 없으면 생성하고 문서는 넣지 않는다.
+기본 test 작업에서는 로컬 DB·ES가 필요한 통합 검사를 제외한다.
+
+## Elasticsearch 문서와 인덱스 준비
+
+`search/ProductDocument.java`는 DB Entity와 별개인 ES 문서다.
+ES 문서 식별용 id는 문자열, 숫자 정렬용 productId는 long으로 구분한다.
+상품명·설명은 한국어 분석기를 사용하는 text, 카테고리는 keyword, 삭제 여부는 boolean으로 정의한다.
+`elasticsearch/product-settings.json`은 Nori 기반 korean 분석기와 단일 노드용 샤드·레플리카 설정이다.
+
+빈 인덱스 준비:
+
+```powershell
+.\gradlew.bat bootRun --args="--spring.profiles.active=init-search --spring.main.web-application-type=none"
+```
+
+`SearchIndexInitializer`가 없을 때만 study-products 인덱스를 만든다.
+기존 인덱스의 설정·데이터를 덮어쓰지 않으며, 일반 실행에서는 초기화 작업을 수행하지 않는다.
+기존 인덱스의 매핑을 바꾸려면 별도 변경·재색인 절차가 필요하다.
+현재는 빈 인덱스 준비 단계이며 DB 상품 색인과 ES 검색 API는 다음 단계에서 구현한다.
 
 ## 한국어 상품 초기 데이터 적재
 

@@ -1,0 +1,40 @@
+package com.example.searchstudy.search;
+
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.elasticsearch.annotations.Document;
+import org.springframework.data.elasticsearch.annotations.Field;
+import org.springframework.data.elasticsearch.annotations.FieldType;
+import org.springframework.data.elasticsearch.annotations.Setting;
+
+// DB의 Product와 별개인 검색용 문서. 인덱스 생성은 init-search 모드에서 명시적으로 수행한다.
+@Document(indexName = "study-products", createIndex = false)
+@Setting(settingPath = "/elasticsearch/product-settings.json")
+@Getter
+@NoArgsConstructor
+@AllArgsConstructor
+public class ProductDocument {
+    @Id
+    @Field(type = FieldType.Keyword)
+    private String id;
+
+    // 문서 식별자와 별개로 숫자 상품 ID를 보관해 정렬에 사용한다.
+    @Field(type = FieldType.Long)
+    private Long productId;
+
+    // 글을 한국어 분석기로 나눠 검색한다.
+    @Field(type = FieldType.Text, analyzer = "korean", searchAnalyzer = "korean")
+    private String name;
+
+    @Field(type = FieldType.Text, analyzer = "korean", searchAnalyzer = "korean")
+    private String description;
+
+    // 카테고리는 전체 값을 정확히 비교한다.
+    @Field(type = FieldType.Keyword)
+    private String category;
+
+    @Field(type = FieldType.Boolean)
+    private boolean deleted;
+}
