@@ -65,6 +65,35 @@ class SearchComparisonTest {
         System.out.println("비교 보고서: " + output.toAbsolutePath());
     }
 
+    @Test
+    void collectFiveSearchIntentsForManualReview() throws Exception {
+        var cases = List.of(
+                new ReviewCase("주스", "바로 마실 수 있는 과일·채소 주스"),
+                new ReviewCase("사과 주스", "사과가 들어간 주스 음료"),
+                new ReviewCase("주스를", "주스와 같은 결과 및 순위"),
+                new ReviewCase("초콜릿 과자", "초콜릿이 들어간 과자. 아이스크림 제외"),
+                new ReviewCase("녹차라떼", "녹차 라떼 음료 또는 라떼용 분말. 케이크 제외"));
+        var report = new StringBuilder("# 검색 의도별 상위 결과 검토 자료\n\n")
+                .append("카테고리 지정 없음, 첫 페이지 상위 5건. 평가 기준은 docs/comparison/quality-review.md.\n")
+                .append("앞서 관찰한 검색어를 다시 확인하는 탐색적 검토이며 전체 정확도 측정은 아니다.\n\n");
+        for (var review : cases) {
+            report.append("## 검색어: ").append(review.keyword())
+                    .append("\n\n기대: ").append(review.expectation()).append("\n\n");
+            appendResults(report, "DB LIKE·ID순",
+                    databaseSearch.searchDatabase(review.keyword(), null, 0, 5));
+            appendResults(report, "현재 ES nori·AND·관련도순",
+                    elasticsearchSearch.search(review.keyword(), null, 0, 5));
+        }
+        var plain = elasticsearchSearch.search("주스", null, 0, 5);
+        var particle = elasticsearchSearch.search("주스를", null, 0, 5);
+        assertThat(particle).as("조사 포함 입력은 같은 상위 결과를 반환해야 한다").isEqualTo(plain);
+        Path output = Path.of("build", "reports", "comparison", "quality-review-data.md");
+        Files.createDirectories(output.getParent());
+        Files.writeString(output, report, StandardCharsets.UTF_8);
+        System.out.println("품질 검토 자료: " + output.toAbsolutePath());
+    }
+
+    private record ReviewCase(String keyword, String expectation) {}
     // 변경 전 OR·AND 조건을 비교용으로 보존한다. 기존 데이터는 변경하지 않는다.
     private ProductSearchResponse searchWithOriginalAnalysis(String keyword, boolean allTokens) {
         var query = NativeQuery.builder()
@@ -93,11 +122,11 @@ class SearchComparisonTest {
         report.append("### ").append(source).append("\n\n")
                 .append("반환 ").append(response.items().size()).append("건, 다음 페이지: ")
                 .append(response.hasNext()).append("\n\n")
-                .append("| 순위 | ID | 상품명 | 설명 일부 |\n| --- | --- | --- | --- |\n");
+                .append("| 순위 | ID | 상품명 | 카테고리 | 설명 일부 |\n| --- | --- | --- | --- | --- |\n");
         int rank = 1;
         for (var item : response.items()) {
             report.append("| ").append(rank++).append(" | ").append(item.id()).append(" | ")
-                    .append(cell(item.name())).append(" | ").append(cell(item.description())).append(" |\n");
+                    .append(cell(item.name())).append(" | ").append(cell(item.category())).append(" | ").append(cell(item.description())).append(" |\n");
         }
         report.append("\n");
     }
