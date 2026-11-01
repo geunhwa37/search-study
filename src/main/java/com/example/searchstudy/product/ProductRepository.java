@@ -1,7 +1,22 @@
 package com.example.searchstudy.product;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 
-// Product를 저장·조회한다. 검색 조건은 다음 단계에서 추가한다.
 public interface ProductRepository extends JpaRepository<Product, Long> {
+    // 삭제 상품 제외 → 상품명·설명 LIKE 검색 → 선택 카테고리 필터.
+    // !는 LIKE의 %, _를 일반 문자로 검색하기 위한 이스케이프 문자다.
+    @Query("""
+            SELECT p FROM Product p
+            WHERE p.deleted = false
+              AND (LOWER(p.name) LIKE :pattern ESCAPE '!'
+                   OR LOWER(COALESCE(p.description, '')) LIKE :pattern ESCAPE '!')
+              AND (:category IS NULL OR p.category = :category)
+            """)
+    Slice<Product> searchDatabase(@Param("pattern") String pattern,
+                                  @Param("category") String category,
+                                  Pageable pageable);
 }

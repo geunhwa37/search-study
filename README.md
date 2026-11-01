@@ -17,7 +17,7 @@
 - [x] Spring Boot 프로젝트 구성·실행 확인
 - [x] 상품 모델과 DB 연결
 - [x] 한국어 상품 초기 데이터 준비
-- [ ] DB 검색 API
+- [x] DB 검색 API
 - [ ] ES 매핑·분석기와 배치 색인
 - [ ] ES 검색·필터·응답 구현
 - [ ] 비교 실험과 결과·한계 정리
@@ -60,8 +60,44 @@ IntelliJ에서 이 폴더를 Gradle 프로젝트로 열고 Project SDK·Gradle J
 ```
 
 실행 전 로컬 PostgreSQL 컨테이너를 켜야 한다.
-현재는 상품 데이터 준비 단계이며, 검색 API는 아직 없다.
+현재 DB 검색 API를 제공한다. Elasticsearch 검색은 이후 추가한다.
 브라우저로 루트 주소에 접속하면 404가 나오는 것이 정상이다.
+
+## DB 검색 API
+
+```text
+GET /api/products/search/db?keyword=주스&category=음료&page=0&size=12
+```
+
+| 입력 | 조건 |
+| --- | --- |
+| keyword | 필수, 공백 제거 후 1~200자 |
+| category | 선택, 정확한 카테고리 값. 빈 값이면 필터 없음 |
+| page | 기본 0, 0 이상 |
+| size | 기본 12, 1~100 |
+
+상품명 또는 설명을 대소문자 구분 없이 LIKE 부분 검색한다.
+입력의 %, _, !는 와일드카드가 아닌 일반 문자로 처리하고 삭제 상품은 제외한다.
+상품 ID 오름차순이며, 관련도 정렬은 아직 없다.
+응답은 items, page, size, hasNext다. Slice로 다음 페이지 여부만 판단하고 전체 개수는 세지 않는다.
+
+코드 흐름:
+
+```text
+ProductSearchController → ProductSearchService → ProductRepository → PostgreSQL
+```
+
+## 통합 검사
+
+실행 중인 로컬 PostgreSQL이 필요하다. 검사 상품은 각 테스트 후 롤백한다.
+
+```powershell
+.\gradlew.bat integrationTest
+```
+
+Controller부터 실제 DB까지 MockMvc로 검사한다. 모킹한 DB가 아니며 실제 TCP 서버 접속은 별도 확인한다.
+검색·카테고리·삭제 제외, 페이징, 입력 검증, LIKE 특수문자, 영문 대소문자 처리를 확인한다.
+기본 test 작업에서는 로컬 DB가 필요한 통합 검사를 제외한다.
 
 ## 한국어 상품 초기 데이터 적재
 
