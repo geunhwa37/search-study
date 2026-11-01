@@ -25,8 +25,19 @@
 ## 환경
 
 현재 Java 17, Spring Boot 3.4.5, Gradle 8.13을 사용한다.
-PostgreSQL·Elasticsearch·Nori 연동은 구현 단계에서 추가한다.
-기존 로컬 실습 DB·ES 컨테이너와 상품 데이터는 이후 활용할 수 있다.
+PostgreSQL에 JPA로 연결하며 기존 로컬 실습 DB 컨테이너를 사용한다.
+Elasticsearch·Nori 연동은 이후 구현 단계에서 추가한다.
+
+| DB 설정 | 기본값 |
+| --- | --- |
+| 주소 | jdbc:postgresql://localhost:15432/peek_pick_db |
+| 사용자 | ppdbuser |
+| 비밀번호 | local_db_password (로컬 학습용) |
+| 테이블 | study_product |
+
+DB_URL, DB_USERNAME, DB_PASSWORD 환경변수로 접속 설정을 변경할 수 있다.
+Product 엔티티는 한국어 상품명·설명·카테고리·삭제 여부를 저장한다.
+로컬 학습에서는 ddl-auto=update로 테이블을 준비한다. 기존 tbl_product_* 테이블은 사용하지 않는다.
 
 ## 실행
 
@@ -45,5 +56,6 @@ IntelliJ에서 이 폴더를 Gradle 프로젝트로 열고 Project SDK·Gradle J
 .\gradlew.bat bootJar
 ```
 
-현재는 Spring Boot 서버의 기본 구성 단계이며, 검색 API는 아직 없다.
+실행 전 로컬 PostgreSQL 컨테이너를 켜야 한다.
+현재는 상품 모델·DB 연결 단계이며, 데이터 적재와 검색 API는 아직 없다.
 브라우저로 루트 주소에 접속하면 404가 나오는 것이 정상이다.
