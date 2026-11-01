@@ -250,6 +250,7 @@ SearchPerformanceTest는 기본적으로 원본 데이터에 실제 HTTP 요청�
 | --- | --- |
 | 원본 9,707개 | [인덱스·실행 계획 점검과 3회차 비교](docs/comparison/trgm-9707/README.md) |
 | 분리한 10만 개 | [생성·3회차 비교·조건과 한계](docs/comparison/scale-100k/README.md) |
+| 동시 요청 1·5·10·20 | [동시 검색 탐색 결과·원시 기록](docs/comparison/concurrent-100k/README.md) |
 | 데이터 생성·일치 비율 | [생성 검증](docs/comparison/scale-100k/dataset-manifest.md) |
 
 두 규모 본 측정 총 24,000회가 정상 응답했다. ES가 항상 빠르지는 않았고,
@@ -267,3 +268,20 @@ DB 인덱스 두 개는 각 테이블에 추가됐고 force_custom_plan은 -Pben
 ES 대상은 search.index-name으로 설정하며 기본값은 SEARCH_INDEX 환경변수 또는 study-products다.
 
 이전 단일 실행 1,000회 기록은 [예비 측정](docs/comparison/performance-summary.md)에 보존한다.
+
+## 동시 검색 탐색 실험
+
+```powershell
+.\gradlew.bat prepareConcurrentDataset
+.\gradlew.bat concurrentLoadTest -PloadCandidate=A
+.\gradlew.bat concurrentLoadTest -PloadCandidate=B
+.\gradlew.bat concurrentLoadTest -PloadCandidate=C
+```
+
+기존 10만 개 DB·ES 데이터와 최적화 인덱스가 준비되어 있어야 한다.
+A용으로 benchmark_load_plain 테이블만 별도로 복사하며 원본이나 기존 인덱스를 삭제하지 않는다.
+각 단계 준비 3초·측정 요청 발행 10초의 단일 탐색이다. 측정용 DB·ES 연결 상한을 20개로 설정한다.
+동시 작업자는 응답 후 다음 요청을 보내며 실제 사용자 수·고정 요청 도착률·운영 최대 용량을 뜻하지 않는다.
+이번 혼합 검색어에서는 ES의 p95·처리량이 유리했고 동시 20개에서 B p95 31.6ms, C p95 12.0ms였다.
+B의 p50은 C보다 낮았으며 모든 요청이 ES에서 빠른 것은 아니다. 측정 102,720회와 준비 단계 오류는 모두 0회였다.
+전체 조건·한계·재현 명령은 위 동시 요청 문서에 있다. 일반 앱의 연결·계획 정책은 바꾸지 않는다.
