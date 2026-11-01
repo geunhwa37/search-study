@@ -15,7 +15,9 @@
 
 - [x] 저장소와 작업 범위 정리
 - [x] Spring Boot 프로젝트 구성·실행 확인
-- [ ] 상품 모델·데이터 준비와 DB 검색
+- [x] 상품 모델과 DB 연결
+- [x] 한국어 상품 초기 데이터 준비
+- [ ] DB 검색 API
 - [ ] ES 매핑·분석기와 배치 색인
 - [ ] ES 검색·필터·응답 구현
 - [ ] 비교 실험과 결과·한계 정리
@@ -37,7 +39,8 @@ Elasticsearch·Nori 연동은 이후 구현 단계에서 추가한다.
 
 DB_URL, DB_USERNAME, DB_PASSWORD 환경변수로 접속 설정을 변경할 수 있다.
 Product 엔티티는 한국어 상품명·설명·카테고리·삭제 여부를 저장한다.
-로컬 학습에서는 ddl-auto=update로 테이블을 준비한다. 기존 tbl_product_* 테이블은 사용하지 않는다.
+로컬 학습에서는 ddl-auto=update로 테이블을 준비한다.
+기존 tbl_product_* 테이블은 초기 데이터 복사 때만 읽으며 수정하지 않는다.
 
 ## 실행
 
@@ -57,5 +60,19 @@ IntelliJ에서 이 폴더를 Gradle 프로젝트로 열고 Project SDK·Gradle J
 ```
 
 실행 전 로컬 PostgreSQL 컨테이너를 켜야 한다.
-현재는 상품 모델·DB 연결 단계이며, 데이터 적재와 검색 API는 아직 없다.
+현재는 상품 데이터 준비 단계이며, 검색 API는 아직 없다.
 브라우저로 루트 주소에 접속하면 404가 나오는 것이 정상이다.
+
+## 한국어 상품 초기 데이터 적재
+
+로컬 DB에 기존 `tbl_product_base`, `tbl_product_ko` 데이터가 있어야 한다.
+웹 서버를 종료한 상태에서 다음 명령으로 실행한다.
+
+```powershell
+.\gradlew.bat bootRun --args="--spring.profiles.active=seed --spring.main.web-application-type=none"
+```
+
+`ProductSeedRunner`가 기존 공통·한국어 상품을 ID로 연결해 `study_product`에 복사한다.
+같은 ID는 건너뛰므로 반복 실행해도 중복되지 않고, 기존 상품을 덮어쓰지 않는다.
+이후 자동 생성 ID는 저장된 최대 상품 ID 다음부터 시작하도록 맞춘다.
+일반 실행에서는 seed 프로필을 켜지 않으므로 복사 작업을 수행하지 않는다.
