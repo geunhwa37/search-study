@@ -35,7 +35,7 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 tasks.named('test') {
-    useJUnitPlatform { excludeTags 'integration', 'indexing', 'comparison', 'performance' }
+    useJUnitPlatform { excludeTags 'integration', 'indexing', 'comparison', 'performance', 'indexsetup' }
 }
 
 // 로컬 PostgreSQL을 사용하는 통합 검사는 따로 실행한다.
@@ -73,9 +73,25 @@ tasks.register('performanceTest', Test) {
     classpath = sourceSets.test.runtimeClasspath
     useJUnitPlatform { includeTags 'performance' }
     outputs.upToDateWhen { false }
-    timeout = java.time.Duration.ofMinutes(5)
+    timeout = java.time.Duration.ofMinutes(10)
+    systemProperty 'benchmark.rounds', providers.gradleProperty('benchmarkRounds').getOrElse('3')
+    systemProperty 'benchmark.expectedTrgmIndexes', providers.gradleProperty('benchmarkExpectedTrgmIndexes').getOrElse('any')
+    systemProperty 'benchmark.baseline', providers.gradleProperty('benchmarkBaseline').getOrElse('')
+    if (providers.gradleProperty('benchmarkLabel').isPresent()) {
+        systemProperty 'benchmark.label', providers.gradleProperty('benchmarkLabel').get()
+    }
     testLogging {
         events 'passed', 'failed', 'skipped'
         showStandardStreams = true
     }
+}
+
+// 실행 전에 인덱스 없는 기준 측정을 완료한다. 실제 DB에 확장·인덱스를 추가한다.
+tasks.register('prepareSearchIndexes', Test) {
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform { includeTags 'indexsetup' }
+    outputs.upToDateWhen { false }
+    timeout = java.time.Duration.ofMinutes(3)
+    testLogging { events 'passed', 'failed', 'skipped' }
 }
