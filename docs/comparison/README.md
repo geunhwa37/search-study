@@ -54,3 +54,34 @@ HTTP 지연 시간을 측정한 벤치마크가 아니며 ES가 더 빠르다는
 `src/test/java/com/example/searchstudy/comparison/SearchComparisonTest.java`에서 검색어를 확인할 수 있다.
 실행마다 `build/reports/comparison/search-results.md`를 새로 만든다.
 실험 코드는 상품을 읽기만 하며 색인·수정·삭제를 하지 않는다.
+
+## 2차 실험: OR와 모든 토큰 검색 비교
+
+현재 API를 바꾸기 전에, 비교 코드에서 `multi_match`의 `cross_fields` + `operator: and` 후보를 실행했다.
+같은 korean 분석기를 쓰는 상품명과 설명 전체에서 모든 토큰을 찾는다.
+기본 `best_fields`에서 AND만 적용하면 한 필드에 토큰이 모두 있어야 하는 것과 다르다.
+OR/AND와 필드 결합 방식이 함께 달라지므로 순위 변화에는 두 설정의 영향이 포함된다.
+
+상세 결과: [and-results.md](and-results.md)
+
+| 검색어 | 기존 ES OR | AND 후보 | 판단 |
+| --- | --- | --- | --- |
+| 사과 주스 | 첫 번째 ABC주스 | 첫 번째 아임리얼케일사과 | 상품명에 사과, 설명에 주스가 나뉘어 있는 상품을 찾음 |
+| 초콜릿 과자 | 첫 번째 인절미쌀과자 | 첫 번째 엄마는외계인밀키컵 | 두 단어가 있어도 아이스크림이므로 상품 종류까지 충족하는 것은 아님 |
+| 녹차라떼 | 상위 5건과 다음 페이지 있음 | 2건, 다음 페이지 없음 | 녹차·라떼 두 토큰을 모두 요구해 결과가 좁아짐 |
+
+직접 `_analyze`로 확인한 현재 토큰:
+
+- 사과 주스 → 사과, 주스
+- 주스를 → 주스, 를
+- 녹차라떼 → 녹차, 라떼
+
+현재 korean 분석기는 조사도 남긴다. AND 후보는 주스를 검색할 때 를도 요구하므로,
+주스와 주스를 동일한 의도로 검색하려면 불필요한 토큰 처리부터 검토해야 한다.
+AND가 모든 입력에서 더 좋은 쿼리라는 결론은 내리지 않았으며 운영 API는 OR를 유지한다.
+다음은 조사 처리와 미리 정한 기대 상품을 확인한 뒤 API 쿼리를 선택하는 단계다.
+
+현재 comparisonTest는 두 후보를 함께 비교하여 build/reports/comparison/and-results.md를 만든다.
+1차 실험 스냅샷 baseline-results.md는 보존한다.
+
+참고: [Elastic multi_match 공식 문서](https://www.elastic.co/guide/en/elasticsearch/reference/8.15/query-dsl-multi-match-query.html)
