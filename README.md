@@ -242,17 +242,28 @@ DB에서 물리 삭제된 상품의 ES 문서 제거와 실시간 변경 동기�
 .\gradlew.bat performanceTest
 ```
 
-SearchPerformanceTest가 실제 HTTP API를 순차 호출한다. 기본은 검색어 8개·같은 JVM에서 3회차다.
-각 회차에서 검색어·API별 준비 20회 후 100회 측정하며 결과를 새 폴더에 저장한다.
-원래 일반 test에서는 측정·인덱스 생성 작업을 제외한다.
+SearchPerformanceTest는 기본적으로 원본 데이터에 실제 HTTP 요청을 순차 전송한다.
+검색어 8개, 같은 JVM에서 3회차, 회차·검색어·API별 준비 20회 후 100회 측정한다.
+결과는 새 폴더에 저장하며 일반 test에서는 생성·인덱스·비교·성능 작업을 제외한다.
 
-[9,707개 비교의 실행 순서·결과·한계](docs/comparison/trgm-9707/README.md)를 먼저 확인한다.
-기존 DB / GIN·pg_trgm 인덱스 추가 DB / 검색어별 계획 정책까지 조정한 DB를 각 3회차 측정했고 ES도 함께 호출했다.
-3단계 총 14,400회 측정이 모두 정상 응답했고 상품 값·비교한 첫 페이지 응답은 동일했다.
-짧은 주스는 ES가 빨랐지만 여러 긴 검색어는 최적화한 DB가 더 빨랐다. ES가 항상 빠르다는 결론은 아니다.
-DB 인덱스 두 개는 로컬에 추가됐다. force_custom_plan은 -PbenchmarkCustomPlan=true로 실행한 측정 연결에만 적용했다.
-일반 앱 연결·전역 DB 설정에는 이 계획 정책 조정을 적용하지 않았다.
+| 비교 | 기록 |
+| --- | --- |
+| 원본 9,707개 | [인덱스·실행 계획 점검과 3회차 비교](docs/comparison/trgm-9707/README.md) |
+| 분리한 10만 개 | [생성·3회차 비교·조건과 한계](docs/comparison/scale-100k/README.md) |
+| 데이터 생성·일치 비율 | [생성 검증](docs/comparison/scale-100k/dataset-manifest.md) |
 
-검색 의미·정렬·결과 수가 다르므로 검색 엔진만 바꾼 동일 쿼리의 개선율로 해석하지 않는다.
-10만 개 별도 데이터 실험은 아직 진행하지 않았다.
+두 규모 본 측정 총 24,000회가 정상 응답했다. ES가 항상 빠르지는 않았고,
+DB 인덱스·계획 정책 조정으로 여러 검색의 응답 시간을 줄일 수 있었다.
+검색 의미·정렬·결과 수와 실행 시점도 달라 엔진만 교체한 동일 쿼리의 개선율로 표현하지 않는다.
+
+10만 개는 기존 행을 복제한 속도 실험용 데이터다. 새로운 상품 10만 종류나 품질 평가 데이터가 아니다.
+prepareScaleDataset은 benchmark_100k 스키마와 study-products-benchmark-100k 인덱스만 생성·반영한다.
+performanceTest -PbenchmarkSchema=benchmark_100k로 같은 API의 연결 대상을 실험 데이터로 바꾼다.
+전체 실행 순서는 위 10만 개 문서에 있다. 이미 적용한 인덱스나 과거 결과를 자동 삭제하지 않는다.
+
+일반 실행은 public.study_product와 study-products를 사용한다.
+DB 인덱스 두 개는 각 테이블에 추가됐고 force_custom_plan은 -PbenchmarkCustomPlan=true 측정 연결에만 적용했다.
+일반 앱 연결·전역 DB의 계획 정책은 바꾸지 않았다. 원본 값과 ES 9,707개도 유지했다.
+ES 대상은 search.index-name으로 설정하며 기본값은 SEARCH_INDEX 환경변수 또는 study-products다.
+
 이전 단일 실행 1,000회 기록은 [예비 측정](docs/comparison/performance-summary.md)에 보존한다.
