@@ -35,7 +35,7 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 tasks.named('test') {
-    useJUnitPlatform { excludeTags 'integration', 'indexing', 'comparison' }
+    useJUnitPlatform { excludeTags 'integration', 'indexing', 'comparison', 'performance' }
 }
 
 // 로컬 PostgreSQL을 사용하는 통합 검사는 따로 실행한다.
@@ -65,4 +65,17 @@ tasks.register('comparisonTest', Test) {
     outputs.upToDateWhen { false }
     timeout = java.time.Duration.ofMinutes(2)
     testLogging { events 'passed', 'failed', 'skipped' }
+}
+
+// 로컬 실제 HTTP 검색 지연 시간을 측정한다. 일반 테스트와 분리한다.
+tasks.register('performanceTest', Test) {
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform { includeTags 'performance' }
+    outputs.upToDateWhen { false }
+    timeout = java.time.Duration.ofMinutes(5)
+    testLogging {
+        events 'passed', 'failed', 'skipped'
+        showStandardStreams = true
+    }
 }
