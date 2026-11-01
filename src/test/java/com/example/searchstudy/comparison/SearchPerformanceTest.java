@@ -93,6 +93,7 @@ class SearchPerformanceTest {
                 .append("- PostgreSQL: ").append(dbVersion).append(" / ES: ").append(esVersion).append("\n")
                 .append("- 상품 수: ").append(products).append(" / ES 문서 수: ").append(documents).append("\n")
                 .append("- DB 데이터 지문: ").append(fingerprint).append("\n")
+                .append("- plan_cache_mode: ").append(jdbc.queryForObject("SHOW plan_cache_mode", String.class)).append("\n")
                 .append("- DB 인덱스: ").append(String.join("; ", indexes)).append("\n")
                 .append("- 기존 응답 비교: ").append(baseline.isBlank() ? "기준 응답 저장" : "기준 응답과 동일 확인").append("\n")
                 .append("- 실제 Tomcat HTTP API / 같은 JVM의 HttpClient / 연결 재사용 / 동시 요청 1\n")

@@ -77,6 +77,10 @@ tasks.register('performanceTest', Test) {
     systemProperty 'benchmark.rounds', providers.gradleProperty('benchmarkRounds').getOrElse('3')
     systemProperty 'benchmark.expectedTrgmIndexes', providers.gradleProperty('benchmarkExpectedTrgmIndexes').getOrElse('any')
     systemProperty 'benchmark.baseline', providers.gradleProperty('benchmarkBaseline').getOrElse('')
+    if (providers.gradleProperty('benchmarkCustomPlan').getOrElse('false').toBoolean()) {
+        // 측정용 연결에만 적용한다. 특정 인덱스나 스캔 방식을 강제하지 않는다.
+        systemProperty 'spring.datasource.hikari.connection-init-sql', 'SET plan_cache_mode = force_custom_plan'
+    }
     if (providers.gradleProperty('benchmarkLabel').isPresent()) {
         systemProperty 'benchmark.label', providers.gradleProperty('benchmarkLabel').get()
     }

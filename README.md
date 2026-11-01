@@ -242,8 +242,17 @@ DB에서 물리 삭제된 상품의 ES 문서 제거와 실시간 변경 동기�
 .\gradlew.bat performanceTest
 ```
 
-SearchPerformanceTest에서 실제 HTTP API를 순차 호출한다.
-검색어별·API별 준비 20회 후 측정 100회, 동시 요청 1, page=0·size=12다.
-[측정 결과와 한계](docs/comparison/performance-summary.md)에 p50·p95 및 원시 기록을 보관했다.
-이번 실행에서는 ES가 빨랐으나, DB는 텍스트 검색 인덱스 미적용이며 두 API의 검색 의미도 다르다.
-검색 엔진만 바꾼 동일 쿼리 성능 개선율이나 대규모 처리량을 검증한 결과가 아니다.
+SearchPerformanceTest가 실제 HTTP API를 순차 호출한다. 기본은 검색어 8개·같은 JVM에서 3회차다.
+각 회차에서 검색어·API별 준비 20회 후 100회 측정하며 결과를 새 폴더에 저장한다.
+원래 일반 test에서는 측정·인덱스 생성 작업을 제외한다.
+
+[9,707개 비교의 실행 순서·결과·한계](docs/comparison/trgm-9707/README.md)를 먼저 확인한다.
+기존 DB / GIN·pg_trgm 인덱스 추가 DB / 검색어별 계획 정책까지 조정한 DB를 각 3회차 측정했고 ES도 함께 호출했다.
+3단계 총 14,400회 측정이 모두 정상 응답했고 상품 값·비교한 첫 페이지 응답은 동일했다.
+짧은 주스는 ES가 빨랐지만 여러 긴 검색어는 최적화한 DB가 더 빨랐다. ES가 항상 빠르다는 결론은 아니다.
+DB 인덱스 두 개는 로컬에 추가됐다. force_custom_plan은 -PbenchmarkCustomPlan=true로 실행한 측정 연결에만 적용했다.
+일반 앱 연결·전역 DB 설정에는 이 계획 정책 조정을 적용하지 않았다.
+
+검색 의미·정렬·결과 수가 다르므로 검색 엔진만 바꾼 동일 쿼리의 개선율로 해석하지 않는다.
+10만 개 별도 데이터 실험은 아직 진행하지 않았다.
+이전 단일 실행 1,000회 기록은 [예비 측정](docs/comparison/performance-summary.md)에 보존한다.
