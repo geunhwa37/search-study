@@ -1,4 +1,4 @@
-package com.example.searchstudy.product;
+package com.example.searchstudy.product.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

@@ -1,4 +1,7 @@
-package com.example.searchstudy.product;
+package com.example.searchstudy.product.controller;
+
+import com.example.searchstudy.product.dto.ProductSearchResponse;
+import com.example.searchstudy.product.service.ProductSearchService;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

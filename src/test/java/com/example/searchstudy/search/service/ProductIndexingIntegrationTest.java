@@ -1,6 +1,7 @@
-package com.example.searchstudy.search;
+package com.example.searchstudy.search.service;
 
-import com.example.searchstudy.product.ProductRepository;
+import com.example.searchstudy.product.repository.ProductRepository;
+import com.example.searchstudy.search.document.ProductDocument;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;

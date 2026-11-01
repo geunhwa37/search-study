@@ -1,4 +1,7 @@
-package com.example.searchstudy.product;
+package com.example.searchstudy.product.controller;
+
+import com.example.searchstudy.product.entity.Product;
+import com.example.searchstudy.product.repository.ProductRepository;
 
 import java.util.List;
 import java.util.UUID;

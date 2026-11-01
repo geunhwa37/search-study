@@ -1,6 +1,6 @@
-package com.example.searchstudy.search;
+package com.example.searchstudy.search.document;
 
-import com.example.searchstudy.product.Product;
+import com.example.searchstudy.product.entity.Product;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;

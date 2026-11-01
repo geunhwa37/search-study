@@ -1,4 +1,4 @@
-package com.example.searchstudy.product;
+package com.example.searchstudy.product.dto;
 
 import java.util.List;
 

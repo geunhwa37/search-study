@@ -1,4 +1,4 @@
-package com.example.searchstudy.product;
+package com.example.searchstudy.product.runner;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

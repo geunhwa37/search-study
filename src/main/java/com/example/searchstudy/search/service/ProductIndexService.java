@@ -1,6 +1,7 @@
-package com.example.searchstudy.search;
+package com.example.searchstudy.search.service;
 
-import com.example.searchstudy.product.ProductRepository;
+import com.example.searchstudy.product.repository.ProductRepository;
+import com.example.searchstudy.search.document.ProductDocument;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;

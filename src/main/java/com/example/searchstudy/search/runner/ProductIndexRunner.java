@@ -1,4 +1,6 @@
-package com.example.searchstudy.search;
+package com.example.searchstudy.search.runner;
+
+import com.example.searchstudy.search.service.ProductIndexService;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

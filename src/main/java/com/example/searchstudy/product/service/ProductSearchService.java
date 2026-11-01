@@ -1,4 +1,7 @@
-package com.example.searchstudy.product;
+package com.example.searchstudy.product.service;
+
+import com.example.searchstudy.product.dto.ProductSearchResponse;
+import com.example.searchstudy.product.repository.ProductRepository;
 
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;

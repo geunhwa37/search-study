@@ -25,6 +25,27 @@
 
 코드는 파일별로 목적을 설명한 뒤 작성하고, 검증한 작업 단위별로 커밋한다.
 
+## 코드 위치
+
+```text
+com.example.searchstudy
+├─ SearchStudyApplication
+├─ product
+│  ├─ controller  ProductSearchController
+│  ├─ service     ProductSearchService
+│  ├─ repository  ProductRepository
+│  ├─ entity      Product
+│  ├─ dto         ProductSearchResponse
+│  └─ runner      ProductSeedRunner
+└─ search
+   ├─ document    ProductDocument
+   ├─ service     ProductIndexService
+   └─ runner      ProductIndexRunner, SearchIndexInitializer
+```
+
+`product`는 DB 상품·검색, `search`는 Elasticsearch 문서·색인을 담당한다.
+테스트도 controller, document, service 위치에 맞춰 배치한다.
+
 ## 환경
 
 현재 Java 17, Spring Boot 3.4.5, Gradle 8.13을 사용한다.
@@ -109,7 +130,7 @@ ES 검사에서는 실제 연결·매핑·한국어 분석을 확인한다. stud
 
 ## Elasticsearch 문서와 인덱스 준비
 
-`search/ProductDocument.java`는 DB Entity와 별개인 ES 문서다.
+`search/document/ProductDocument.java`는 DB Entity와 별개인 ES 문서다.
 ES 문서 식별용 id는 문자열, 숫자 정렬용 productId는 long으로 구분한다.
 상품명·설명은 한국어 분석기를 사용하는 text, 카테고리는 keyword, 삭제 여부는 boolean으로 정의한다.
 `elasticsearch/product-settings.json`은 Nori 기반 korean 분석기와 단일 노드용 샤드·레플리카 설정이다.

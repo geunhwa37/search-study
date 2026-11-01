@@ -1,4 +1,6 @@
-package com.example.searchstudy.product;
+package com.example.searchstudy.product.repository;
+
+import com.example.searchstudy.product.entity.Product;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;

@@ -1,4 +1,4 @@
-package com.example.searchstudy.search;
+package com.example.searchstudy.search.document;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import com.fasterxml.jackson.databind.ObjectMapper;
