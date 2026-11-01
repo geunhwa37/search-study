@@ -44,33 +44,36 @@ class SearchComparisonTest {
                 .append("- 삭제 제외 DB 상품 수: ").append(count).append("\n")
                 .append("- 조건: 카테고리 제한 없음, 첫 페이지 상위 5건\n")
                 .append("- DB: LIKE 부분 검색 + ID순 / ES: Nori 분석 + 상품명 가중치 5 + 관련도순\n")
-                .append("- ES OR: 현재 API 그대로 / ES AND: cross_fields + operator AND 후보 쿼리\n")
-                .append("- AND는 상품명·설명 전체에서 분석된 모든 토큰을 요구한다. API는 아직 변경하지 않는다.\n")
+                .append("- ES 기존 OR: korean + best_fields / ES 기존 AND 후보: korean + cross_fields / 개선 API: nori + cross_fields + AND\n")
+                .append("- 개선 API는 검색 시 nori 품사 필터로 조사를 제외하고 두 필드 전체에서 모든 검색 토큰을 요구한다.\n")
                 .append("- 결과 수는 전체 건수가 아니라 이번 페이지에 반환된 건수다.\n")
                 .append("- 검색 의미와 정렬이 다르므로 이 결과로 속도 우위나 정확도 향상을 단정하지 않는다.\n\n");
 
         // 단일 단어 → 여러 단어 → 조사 포함 → 복합명사 순서로 관찰한다.
         for (String keyword : List.of("주스", "사과 주스", "주스를", "초콜릿", "초콜릿 과자", "녹차라떼")) {
             var db = databaseSearch.searchDatabase(keyword, null, 0, 5);
-            var es = elasticsearchSearch.search(keyword, null, 0, 5);
+            var es = searchWithOriginalAnalysis(keyword, false);
             report.append("## 검색어: ").append(keyword).append("\n\n");
             appendResults(report, "DB", db);
-            appendResults(report, "ES OR (현재 API)", es);
-            appendResults(report, "ES AND (후보)", searchAllTokens(keyword));
+            appendResults(report, "ES 기존 OR", es);
+            appendResults(report, "ES 기존 AND 후보 (조사 유지)", searchWithOriginalAnalysis(keyword, true));
+            appendResults(report, "ES 개선 API (조사 제외 + AND)", elasticsearchSearch.search(keyword, null, 0, 5));
         }
-        Path output = Path.of("build", "reports", "comparison", "and-results.md");
+        Path output = Path.of("build", "reports", "comparison", "improved-results.md");
         Files.createDirectories(output.getParent());
         Files.writeString(output, report, StandardCharsets.UTF_8);
         System.out.println("비교 보고서: " + output.toAbsolutePath());
     }
 
-    // 같은 분석기를 쓰는 두 필드에서 모든 토큰을 찾는다. 한 필드에 전부 있을 필요는 없다.
-    private ProductSearchResponse searchAllTokens(String keyword) {
+    // 변경 전 OR·AND 조건을 비교용으로 보존한다. 기존 데이터는 변경하지 않는다.
+    private ProductSearchResponse searchWithOriginalAnalysis(String keyword, boolean allTokens) {
         var query = NativeQuery.builder()
                 .withQuery(q -> q.bool(b -> b
                         .must(m -> m.multiMatch(mm -> mm.query(keyword)
                                 .fields("name^5", "description")
-                                .type(TextQueryType.CrossFields).operator(Operator.And)))
+                                .analyzer("korean")
+                                .type(allTokens ? TextQueryType.CrossFields : TextQueryType.BestFields)
+                                .operator(allTokens ? Operator.And : Operator.Or)))
                         .filter(f -> f.term(t -> t.field("deleted").value(false)))))
                 .withSort(Sort.by(Sort.Order.desc("_score"), Sort.Order.asc("productId")))
                 .withPageable(PageRequest.of(0, 5))

@@ -25,7 +25,7 @@ public class ProductDocument {
     @Field(type = FieldType.Long)
     private Long productId;
 
-    // 글을 한국어 분석기로 나눠 검색한다.
+    // 색인은 korean을 사용한다. 상품 검색 API는 쿼리에서 nori 검색 분석기를 별도로 지정한다.
     @Field(type = FieldType.Text, analyzer = "korean", searchAnalyzer = "korean")
     private String name;
 

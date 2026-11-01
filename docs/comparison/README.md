@@ -85,3 +85,35 @@ AND가 모든 입력에서 더 좋은 쿼리라는 결론은 내리지 않았으
 1차 실험 스냅샷 baseline-results.md는 보존한다.
 
 참고: [Elastic multi_match 공식 문서](https://www.elastic.co/guide/en/elasticsearch/reference/8.15/query-dsl-multi-match-query.html)
+
+## 3차 실험: 조사 제외 + AND를 API에 적용
+
+- 기존 색인 분석기 korean(nori_tokenizer + lowercase)는 그대로 유지한다.
+- 검색 쿼리에서 `analyzer: nori`를 명시한다. 내장 nori에는 품사 필터, 읽기 형태 변환, 소문자 변환이 포함된다.
+- 쿼리에 명시한 분석기가 매핑의 기본 search_analyzer보다 우선하므로 기존 문서 재색인 없이 적용했다.
+- `cross_fields` + `AND`로 상품명·설명 전체에서 검색 분석 후 남은 토큰을 모두 요구한다.
+- 쿼리의 분석기 지정이 빠지는 다른 검색 경로에서는 기본 korean이 적용된다는 점에 주의한다.
+
+| 검증 | 실제 결과 |
+| --- | --- |
+| 주스 / 주스를 | 기존 상품 상위 5건의 ID와 순서가 동일 |
+| 사과 주스 | 첫 결과 아임리얼케일사과. 상품명·설명에 단어가 나뉜 상품을 검색 |
+| 통제된 검사 상품 | 사과 착즙 주스 및 상품명 사과·설명 착즙 주스는 포함, 사과만·포도 주스는 제외 |
+| 사과 주스 / 사과 주스를 | 통제된 검사 상품의 API 응답이 동일 |
+| 조사만 입력: 를 | 빈 결과. 전체 상품을 반환하지 않음 |
+| 기존 필터·가중치·페이징·입력 검증 | 통합 검사 총 14개 통과 |
+| 기존 문서 수 | 테스트 문서 정리 후 9,707개 유지 |
+
+상세 결과: [improved-results.md](improved-results.md)
+
+현재 comparisonTest는 기존 OR·조사 유지 AND·개선 API를 함께 조회한다.
+결과 경로는 build/reports/comparison/improved-results.md다. 이전 결과 파일은 실험 당시 스냅샷이다.
+
+남은 한계:
+
+- 초콜릿 과자에 두 단어를 모두 가진 아이스크림도 포함된다. 상품 종류까지 자동 판단하지 않는다.
+- AND는 단어가 빠진 설명이나 동의어 표현의 상품을 누락할 수 있다. 동의어·오타 처리는 아직 없다.
+- nori는 한자 읽기 변환도 포함한다. 색인과 검색 분석기의 차이가 한자 등 다른 입력에서 일치에 영향을 줄 수 있으므로 해당 범위는 별도 검증과 분석기 정합성 검토가 필요하다.
+- 이 단계는 선정한 검색어와 통제된 사례의 동작 검증이다. 전체 정확도 향상률이나 속도 향상은 측정하지 않았다.
+
+참고: [Nori 내장 분석기 구성](https://www.elastic.co/guide/en/elasticsearch/plugins/8.15/analysis-nori-analyzer.html)

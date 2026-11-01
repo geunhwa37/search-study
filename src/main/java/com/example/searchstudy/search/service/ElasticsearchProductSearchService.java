@@ -1,5 +1,7 @@
 package com.example.searchstudy.search.service;
 
+import co.elastic.clients.elasticsearch._types.query_dsl.Operator;
+import co.elastic.clients.elasticsearch._types.query_dsl.TextQueryType;
 import com.example.searchstudy.product.dto.ProductSearchResponse;
 import com.example.searchstudy.search.document.ProductDocument;
 import lombok.RequiredArgsConstructor;
@@ -22,7 +24,10 @@ public class ElasticsearchProductSearchService {
         // 1. 상품명·설명 검색 + 삭제 제외 + 선택 카테고리 필터.
         NativeQuery query = NativeQuery.builder()
                 .withQuery(q -> q.bool(b -> {
-                    b.must(m -> m.multiMatch(mm -> mm.query(keyword).fields("name^5", "description")));
+                    // 검색 시 nori 품사 필터로 조사를 제외하고, 두 필드 전체에서 모든 토큰을 요구한다.
+                    b.must(m -> m.multiMatch(mm -> mm.query(keyword)
+                            .fields("name^5", "description")
+                            .analyzer("nori").type(TextQueryType.CrossFields).operator(Operator.And)));
                     b.filter(f -> f.term(t -> t.field("deleted").value(false)));
                     if (category != null) {
                         b.filter(f -> f.term(t -> t.field("category").value(category)));

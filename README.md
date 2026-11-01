@@ -123,7 +123,9 @@ GET /api/products/search/es?keyword=주스&category=음료&page=0&size=12
 ```
 
 keyword·category·size의 입력 제한은 DB 검색과 같다.
-multi_match로 상품명·설명을 검색하고 상품명에는 가중치 5를 준다.
+multi_match의 cross_fields + AND로 상품명·설명 전체에서 모든 검색 토큰을 요구하고 상품명에는 가중치 5를 준다.
+검색 쿼리에서 내장 nori 분석기를 명시해 품사 필터로 조사 등을 제외한다. 예: 주스를 → 주스.
+색인 분석기는 기존 korean 그대로다. 쿼리의 명시적 analyzer가 매핑의 기본 search_analyzer보다 우선한다.
 삭제 상품은 제외하며, 카테고리가 있으면 keyword 필드에 term 필터를 적용한다.
 관련도(_score) 내림차순, 동점이면 숫자 productId 오름차순으로 정렬한다.
 응답 필드는 DB 검색과 같은 items, page, size, hasNext다. 관련도 점수는 정렬에 사용하며 응답에는 넣지 않는다.
@@ -225,7 +227,8 @@ DB에서 물리 삭제된 상품의 ES 문서 제거와 실시간 변경 동기�
 ```
 
 실제 상품을 수정하지 않고 같은 검색어의 DB·ES 상위 결과를 기록한다.
-코드는 `comparison/SearchComparisonTest`, 결과는 `build/reports/comparison/and-results.md`에 있다.
+코드는 `comparison/SearchComparisonTest`, 결과는 `build/reports/comparison/improved-results.md`에 있다.
 [비교 목표와 1차 관찰](docs/comparison/README.md)에 기준과 한계를 정리했다.
-현재 OR 검색과 cross_fields + AND 후보를 비교했다. AND의 조사 처리와 상품 종류 구분에는 한계가 있어 API는 아직 OR를 유지한다.
+기존 OR·조사 유지 AND·조사 제외 AND를 비교한 뒤 API에 내장 nori + cross_fields + AND를 적용했다.
+조사 포함 검색·필드에 나뉜 단어 검색을 포함한 통합 검사 14개가 통과했다. 상품 종류 구분은 카테고리 필터가 필요할 수 있다.
 품질 관찰 단계이며 속도 개선은 아직 측정하지 않았다.

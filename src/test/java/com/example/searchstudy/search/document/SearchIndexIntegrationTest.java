@@ -50,4 +50,14 @@ class SearchIndexIntegrationTest {
                 .index("study-products").analyzer("korean").text("주스를"));
         assertThat(result.tokens().stream().map(token -> token.token()).toList()).contains("주스");
     }
+    @Test
+    void searchAnalyzerRemovesParticlesAndKeepsContentWords() throws Exception {
+        var result = client.indices().analyze(a -> a
+                .index("study-products").analyzer("nori").text("사과 주스를"));
+        assertThat(result.tokens().stream().map(token -> token.token()).toList())
+                .containsExactly("사과", "주스");
+        var onlyParticle = client.indices().analyze(a -> a
+                .index("study-products").analyzer("nori").text("를"));
+        assertThat(onlyParticle.tokens()).isEmpty();
+    }
 }

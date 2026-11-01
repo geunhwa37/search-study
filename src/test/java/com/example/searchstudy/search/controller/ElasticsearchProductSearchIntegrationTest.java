@@ -2,6 +2,7 @@ package com.example.searchstudy.search.controller;
 
 import com.example.searchstudy.search.document.ProductDocument;
 import java.util.List;
+import java.util.ArrayList;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -116,5 +117,31 @@ class ElasticsearchProductSearchIntegrationTest {
             mvc.perform(get("/api/products/search/es").param("keyword", key).param("size", size))
                     .andExpect(status().isBadRequest());
         }
+    }
+    @Test
+    void requiresAllTokensAcrossFieldsAndIgnoresParticles() throws Exception {
+        var added = List.of(
+                new ProductDocument(idPrefix + "-5", -90L, "사과 착즙 주스", "상큼한 음료", key, false),
+                new ProductDocument(idPrefix + "-6", -89L, "사과", "착즙 주스", key, false),
+                new ProductDocument(idPrefix + "-7", -88L, "사과", "달콤한 과일", key, false),
+                new ProductDocument(idPrefix + "-8", -87L, "포도 주스", "상큼한 음료", key, false));
+        fixtures = new ArrayList<>(fixtures);
+        fixtures.addAll(added); // 성공·실패에 관계없이 AfterEach에서 고유 ID만 정리한다.
+        operations.save(added);
+        operations.indexOps(ProductDocument.class).refresh();
+
+        var plain = mvc.perform(get("/api/products/search/es")
+                        .param("keyword", "사과 주스").param("category", key))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(2))
+                .andExpect(jsonPath("$.items[*].id", containsInAnyOrder(-90, -89)))
+                .andReturn().getResponse().getContentAsString();
+        mvc.perform(get("/api/products/search/es")
+                        .param("keyword", "사과 주스를").param("category", key))
+                .andExpect(status().isOk())
+                .andExpect(content().json(plain));
+        mvc.perform(get("/api/products/search/es").param("keyword", "를").param("category", key))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items").isEmpty());
     }
 }
