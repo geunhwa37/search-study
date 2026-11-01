@@ -20,7 +20,7 @@
 - [x] DB 검색 API
 - [x] ES 연결·매핑·한국어 분석기
 - [x] DB 상품 배치 색인
-- [ ] ES 검색·필터·응답 구현
+- [x] ES 검색·필터·응답 구현
 - [ ] 비교 실험과 결과·한계 정리
 
 코드는 파일별로 목적을 설명한 뒤 작성하고, 검증한 작업 단위별로 커밋한다.
@@ -38,12 +38,13 @@ com.example.searchstudy
 │  ├─ dto         ProductSearchResponse
 │  └─ runner      ProductSeedRunner
 └─ search
+   ├─ controller  ElasticsearchProductSearchController, ElasticsearchSearchErrorHandler
    ├─ document    ProductDocument
-   ├─ service     ProductIndexService
+   ├─ service     ProductIndexService, ElasticsearchProductSearchService
    └─ runner      ProductIndexRunner, SearchIndexInitializer
 ```
 
-`product`는 DB 상품·검색, `search`는 Elasticsearch 문서·색인을 담당한다.
+`product`는 DB 상품·검색, `search`는 Elasticsearch 문서·색인·검색을 담당한다.
 테스트도 controller, document, service 위치에 맞춰 배치한다.
 
 ## 환경
@@ -87,8 +88,8 @@ IntelliJ에서 이 폴더를 Gradle 프로젝트로 열고 Project SDK·Gradle J
 .\gradlew.bat bootJar
 ```
 
-실행 전 로컬 PostgreSQL 컨테이너를 켜야 한다.
-현재 DB 검색 API를 제공한다. Elasticsearch 검색은 이후 추가한다.
+실행 전 로컬 PostgreSQL·Elasticsearch 컨테이너를 켜야 한다.
+DB 검색과 Elasticsearch 검색 API를 제공한다.
 브라우저로 루트 주소에 접속하면 404가 나오는 것이 정상이다.
 
 ## DB 검색 API
@@ -115,6 +116,30 @@ GET /api/products/search/db?keyword=주스&category=음료&page=0&size=12
 ProductSearchController → ProductSearchService → ProductRepository → PostgreSQL
 ```
 
+## Elasticsearch 검색 API
+
+```text
+GET /api/products/search/es?keyword=주스&category=음료&page=0&size=12
+```
+
+keyword·category·size의 입력 제한은 DB 검색과 같다.
+multi_match로 상품명·설명을 검색하고 상품명에는 가중치 5를 준다.
+삭제 상품은 제외하며, 카테고리가 있으면 keyword 필드에 term 필터를 적용한다.
+관련도(_score) 내림차순, 동점이면 숫자 productId 오름차순으로 정렬한다.
+응답 필드는 DB 검색과 같은 items, page, size, hasNext다. 관련도 점수는 정렬에 사용하며 응답에는 넣지 않는다.
+
+from/size 방식으로 처음 10,000건 안에서만 페이지를 제공한다.
+범위 안에서 한 건 더 조회해 hasNext를 판단하고 마지막 범위에서는 조회 가능한 만큼 반환한다.
+범위 밖 요청은 400이며, 해당 ES API의 검색 저장소 오류는 503으로 응답한다.
+전체 일치 문서 수는 요청하지 않는다.
+
+```text
+ElasticsearchProductSearchController → ElasticsearchProductSearchService → Elasticsearch
+```
+
+DB는 LIKE 부분 검색·ID순, ES는 분석기 기반 검색·관련도순이라 결과와 순서가 다를 수 있다.
+속도·품질 비교에서는 이 차이를 별도로 기록해야 하며, 개선 수치는 아직 측정하지 않았다.
+
 ## 통합 검사
 
 실행 중인 로컬 PostgreSQL·Elasticsearch와 Nori가 필요하다. DB 검사 상품은 각 테스트 후 롤백한다.
@@ -126,6 +151,7 @@ ProductSearchController → ProductSearchService → ProductRepository → Postg
 Controller부터 실제 DB까지 MockMvc로 검사한다. 모킹한 DB가 아니며 실제 TCP 서버 접속은 별도 확인한다.
 검색·카테고리·삭제 제외, 페이징, 입력 검증, LIKE 특수문자, 영문 대소문자 처리를 확인한다.
 ES 검사에서는 실제 연결·매핑·한국어 분석을 확인한다. study-products 인덱스가 없으면 생성하고 문서는 넣지 않는다.
+ES API 검사에서는 고유 ID의 검사 문서만 잠시 저장·삭제하며 검색·필터·가중치·페이징·입력 처리를 확인한다.
 기본 test 작업에서는 로컬 DB·ES가 필요한 통합 검사를 제외한다.
 
 ## Elasticsearch 문서와 인덱스 준비
@@ -144,7 +170,7 @@ ES 문서 식별용 id는 문자열, 숫자 정렬용 productId는 long으로 �
 `SearchIndexInitializer`가 없을 때만 study-products 인덱스를 만든다.
 기존 인덱스의 설정·데이터를 덮어쓰지 않으며, 일반 실행에서는 초기화 작업을 수행하지 않는다.
 기존 인덱스의 매핑을 바꾸려면 별도 변경·재색인 절차가 필요하다.
-상품 색인은 아래 모드에서 실행하며, ES 검색 API는 이후 단계에서 구현한다.
+상품 색인은 아래 모드에서 실행한다.
 
 ## DB 상품 배치 색인
 
