@@ -325,3 +325,11 @@ B의 p50은 C보다 낮았고 모든 요청이 ES에서 빠른 것은 아니다.
 [스크립트 실행 안내](load-tests/k6/README.md) / [k6 조건·결과](docs/comparison/k6-100k/README.md).
 [이전 Java HttpClient 측정](docs/comparison/concurrent-100k/README.md)은 보관했으며 k6 결과로 바꾸어 적지 않았다.
 두 측정은 시간 정의·집계·부하 발생기가 다르므로 수치를 합치지 않는다. 일반 앱 설정과 원본 상품 값은 유지했다.
+
+## RAG 평가 준비
+
+기존 Spring AI + pgvector 챗봇을 평가하기 위한 [Ragas 도구](evaluation/rag/README.md)와
+[질문 10개·기대 결과 초안](evaluation/rag/questions.md)을 추가했다.
+상품 15개는 로컬 원본 DB, FAQ 5개는 기존 초기화 SQL에 근거한다.
+현재는 입력·오류 처리·지표 구성 검증까지 완료했으며, 실제 챗봇 실행 결과 수집·API 채점·개선 전후 수치는 아직 없다.
+Python 평가는 기존 Spring 서비스 구현을 대체하지 않는다.

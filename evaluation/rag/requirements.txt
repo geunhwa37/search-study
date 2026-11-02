@@ -1,0 +1,8 @@
+ragas==0.4.3
+openai==1.109.1
+python-dotenv==1.2.4
+# Ragas 0.4.3 imports legacy LangChain APIs; keep this compatible family together.
+langchain==0.3.27
+langchain-community==0.3.31
+langchain-core==0.3.80
+langchain-openai==0.3.35

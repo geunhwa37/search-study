@@ -6,3 +6,9 @@ build/
 .env.*
 !.env.example
 *.log
+
+.venv-rag/
+
+__pycache__/
+
+evaluation/rag/captures/

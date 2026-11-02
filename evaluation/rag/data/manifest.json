@@ -1,0 +1,19 @@
+{
+  "created_date": "2026-11-02",
+  "products": 15,
+  "faqs": 5,
+  "cases": 10,
+  "product_source": "local original product tables; SELECT only",
+  "faq_source": "legacy seed SQL; current local FAQ table is empty",
+  "vector_store_rows_at_inspection": 0,
+  "faq_db_rows_at_inspection": 0,
+  "corpus_sha256": "322353e2e63cd4c145812c5ee58ddd72e2db9a60fbe9c6e625beb0c57f4470bf",
+  "cases_sha256": "891fce1ed2a41ffdce255525f786980f82ac46e8ddc83612b0540013c7439b87",
+  "status": "development evaluation set, not measured results",
+  "limitations": [
+    "고른 20개 문서에 대한 소규모 개발 세트이며 전체 상품 품질을 대표하지 않음",
+    "아직 챗봇 실행 결과와 평가 점수 없음",
+    "기대 답변은 원본 설명에 근거해 작성한 초안이며 사용자 검토 필요",
+    "미응답 사례는 자동 정답 점수 대신 사람이 적절한 거절 여부 확인"
+  ]
+}
