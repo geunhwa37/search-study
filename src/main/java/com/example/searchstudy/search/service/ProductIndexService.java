@@ -16,6 +16,25 @@ public class ProductIndexService {
     private final ProductRepository productRepository;
     private final ElasticsearchOperations operations;
 
+    // DB 커밋 후 호출할 단건 동기화 기능. 아직 자동 호출하는 코드는 연결하지 않았다.
+    public void syncProduct(long productId) {
+        if (productId < 1) {
+            throw new IllegalArgumentException("상품 ID는 양수여야 합니다.");
+        }
+        if (!operations.indexOps(ProductDocument.class).exists()) {
+            throw new IllegalStateException("먼저 검색 인덱스를 준비해야 합니다.");
+        }
+
+        var product = productRepository.findById(productId);
+        if (product.isPresent()) {
+            // 같은 상품 ID로 저장하면 기존 문서를 갱신한다. 논리 삭제 여부도 함께 반영한다.
+            operations.save(ProductDocument.fromProduct(product.get()));
+        } else {
+            // DB에서 물리 삭제된 상품이면 검색용 문서도 제거한다.
+            operations.delete(Long.toString(productId), ProductDocument.class);
+        }
+    }
+
     public IndexResult indexAll(int batchSize) {
         if (batchSize < 1 || batchSize > 5000) {
             throw new IllegalArgumentException("색인 배치 크기는 1~5000이어야 합니다.");
