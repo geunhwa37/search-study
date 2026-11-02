@@ -32,7 +32,8 @@ com.example.searchstudy
 ├─ SearchStudyApplication
 ├─ product
 │  ├─ controller  ProductSearchController
-│  ├─ service     ProductSearchService
+│  ├─ service     ProductSearchService, ProductCommandService
+│  ├─ event       ProductChangedEvent
 │  ├─ repository  ProductRepository
 │  ├─ entity      Product
 │  ├─ dto         ProductSearchResponse
@@ -41,7 +42,8 @@ com.example.searchstudy
    ├─ controller  ElasticsearchProductSearchController, ElasticsearchSearchErrorHandler
    ├─ document    ProductDocument
    ├─ service     ProductIndexService, ElasticsearchProductSearchService
-   └─ runner      ProductIndexRunner, SearchIndexInitializer
+   ├─ listener    ProductIndexSyncListener
+   └─ runner      ProductIndexRunner, ProductSyncRunner, SearchIndexInitializer
 ```
 
 `product`는 DB 상품·검색, `search`는 Elasticsearch 문서·색인·검색을 담당한다.
@@ -208,6 +210,21 @@ DB에 상품이 있으면 같은 ID의 ES 문서를 저장·갱신하고, 없으
 프로세스 종료나 동시 수정의 순서 역전까지 보장하는 구조는 아니며, 운영 수준 보장은 별도 보완이 필요하다.
 ES 오류는 호출자에게 전달하며, 원인 해결 후 같은 ID로 재호출할 수 있다.
 매 호출마다 강제 refresh하지 않으므로 검색 결과 반영에는 refresh 주기만큼 지연이 있을 수 있다.
+
+### 실패한 상품 한 건 수동 재처리
+
+로그의 `productId`를 확인하고, 오류 원인을 해결한 뒤 해당 ID로 실행한다.
+아래 123은 예시이므로 실제 실패 ID로 바꾼다. 기존 검색 인덱스가 준비되어 있어야 한다.
+
+```powershell
+.\gradlew.bat bootRun --args="--spring.profiles.active=sync-product --spring.main.web-application-type=none --product-id=123"
+```
+
+`ProductSyncRunner` → `syncProduct(123)` → DB 현재 값 기준으로 ES 저장·갱신 또는 삭제.
+DB 자체를 수정하거나 커밋을 되돌리지 않는다. 같은 ID로 재실행할 수 있다.
+성공 시 `Product sync completed`를 남기며, 실패하면 명령이 오류로 종료된다.
+검색에 나타나는 시점은 ES refresh 주기의 영향을 받는다.
+일반 서버 실행에는 이 모드를 켜지 않는다. `seed`, `index-products` 모드와 함께 사용하지 않는다.
 
 전체 색인·재실행 검사:
 
