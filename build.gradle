@@ -35,7 +35,7 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 tasks.named('test') {
-    useJUnitPlatform { excludeTags 'integration', 'indexing', 'comparison', 'performance', 'indexsetup', 'scalesetup', 'loadsetup', 'concurrentload' }
+    useJUnitPlatform { excludeTags 'integration', 'indexing', 'comparison', 'performance', 'indexsetup', 'scalesetup', 'loadsetup', 'concurrentload', 'k6load' }
 }
 
 // 로컬 PostgreSQL을 사용하는 통합 검사는 따로 실행한다.
@@ -152,5 +152,24 @@ tasks.register('concurrentLoadTest', Test) {
     systemProperty 'search.index-name', 'study-products-benchmark-100k'
     if (candidate != 'A') systemProperty 'spring.datasource.hikari.connection-init-sql', 'SET plan_cache_mode = force_custom_plan'
     if (providers.gradleProperty('loadLabel').isPresent()) systemProperty 'load.label', providers.gradleProperty('loadLabel').get()
+    testLogging { events 'passed', 'failed', 'skipped'; showStandardStreams = true }
+}
+
+// 앱을 준비한 뒤 실제 k6 실행 파일로 요청을 전송한다. Spring 의존성 추가는 없다.
+tasks.register('k6LoadTest', Test) {
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform { includeTags 'k6load' }
+    outputs.upToDateWhen { false }
+    timeout = java.time.Duration.ofMinutes(8)
+    def candidate = providers.gradleProperty('k6Candidate').getOrElse('B')
+    def schema = candidate == 'A' ? 'benchmark_load_plain' : 'benchmark_100k'
+    systemProperty 'k6.candidate', candidate
+    systemProperty 'k6.executable', providers.gradleProperty('k6Executable').getOrElse('k6')
+    systemProperty 'spring.datasource.url', "jdbc:postgresql://localhost:15432/peek_pick_db?currentSchema=${schema},public"
+    systemProperty 'spring.jpa.properties.hibernate.default_schema', schema
+    systemProperty 'search.index-name', 'study-products-benchmark-100k'
+    if (candidate != 'A') systemProperty 'spring.datasource.hikari.connection-init-sql', 'SET plan_cache_mode = force_custom_plan'
+    if (providers.gradleProperty('k6Label').isPresent()) systemProperty 'k6.label', providers.gradleProperty('k6Label').get()
     testLogging { events 'passed', 'failed', 'skipped'; showStandardStreams = true }
 }
