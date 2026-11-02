@@ -27,9 +27,19 @@ public class Product {
     @Column(nullable = false, length = 100)
     private String category;
 
-    // 나중에 검색에서 삭제된 상품을 제외할 때 사용한다.
+    // 논리 삭제된 상품은 검색에서 제외한다.
     @Column(nullable = false)
     private boolean deleted;
+
+    public void update(String name, String description, String category) {
+        this.name = name;
+        this.description = description;
+        this.category = category;
+    }
+
+    public void markDeleted() {
+        this.deleted = true;
+    }
 
     public Product(String name, String description, String category) {
         this.name = name;

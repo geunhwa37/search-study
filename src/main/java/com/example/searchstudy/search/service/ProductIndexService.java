@@ -16,7 +16,7 @@ public class ProductIndexService {
     private final ProductRepository productRepository;
     private final ElasticsearchOperations operations;
 
-    // DB 커밋 후 호출할 단건 동기화 기능. 아직 자동 호출하는 코드는 연결하지 않았다.
+    // 커밋 후 리스너 또는 수동 재처리에서 호출하는 단건 동기화 기능.
     public void syncProduct(long productId) {
         if (productId < 1) {
             throw new IllegalArgumentException("상품 ID는 양수여야 합니다.");
