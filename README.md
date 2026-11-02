@@ -41,7 +41,7 @@ com.example.searchstudy
 └─ search
    ├─ controller  ElasticsearchProductSearchController, ElasticsearchSearchErrorHandler
    ├─ document    ProductDocument
-   ├─ service     ProductIndexService, ElasticsearchProductSearchService
+   ├─ service     ProductIndexService, ProductIndexRetryService, ElasticsearchProductSearchService
    ├─ listener    ProductIndexSyncListener
    └─ runner      ProductIndexRunner, ProductSyncRunner, SearchIndexInitializer
 ```
@@ -203,10 +203,14 @@ DB에 상품이 있으면 같은 ID의 ES 문서를 저장·갱신하고, 없으
 논리 삭제는 `deleted=true`를 반영하며 검색 API에서 제외한다.
 `ProductCommandService`의 등록·수정·논리 삭제는 `ProductChangedEvent`를 발행한다.
 `ProductIndexSyncListener`가 `AFTER_COMMIT` 시점에 단건 반영 함수를 호출한다. 롤백되면 실행하지 않는다.
-리스너는 새 읽기 트랜잭션으로 커밋된 상품을 조회하며, 같은 요청 스레드에서 동기 실행한다.
+리스너는 `ProductIndexRetryService`를 통해 매 시도마다 새 읽기 트랜잭션으로 상품을 조회한다. 같은 요청 스레드에서 동기 실행한다.
 아직 상품 변경 REST API·화면은 추가하지 않았다. 다른 코드에서 Repository를 직접 변경하면 이 이벤트가 발행되지 않는다.
 리스너에서 ES 반영에 실패하면 상품 ID와 오류를 로그에 남기며 DB 커밋은 유지한다.
-자동 재시도·실패 작업 영속 저장은 없으므로 로그의 ID로 수동 재처리해야 한다.
+연결 오류·일시적 데이터 접근 오류와 ES 429·502·503·504 응답은 최초 시도 후 최대 3회 재시도한다.
+대기 간격은 기본 0.5초·1초·2초이며 `search.sync-retry-delay-ms`로 초기 간격을 조정한다.
+잘못된 입력·매핑 등 재시도 대상이 아닌 오류는 바로 실패 로그를 남긴다.
+재시도를 소진하면 로그의 ID로 수동 재처리한다. 재시도 대기만큼 상품 변경 요청의 응답도 늦어질 수 있다.
+실패 작업을 영속 저장하지 않으므로 프로세스 종료 후 자동 복구는 지원하지 않는다.
 프로세스 종료나 동시 수정의 순서 역전까지 보장하는 구조는 아니며, 운영 수준 보장은 별도 보완이 필요하다.
 ES 오류는 호출자에게 전달하며, 원인 해결 후 같은 ID로 재호출할 수 있다.
 매 호출마다 강제 refresh하지 않으므로 검색 결과 반영에는 refresh 주기만큼 지연이 있을 수 있다.
