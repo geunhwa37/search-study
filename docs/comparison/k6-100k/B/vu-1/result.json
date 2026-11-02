@@ -1,0 +1,17 @@
+{
+  "tool": "k6",
+  "candidate": "B",
+  "vus": 1,
+  "warmupSeconds": 3,
+  "durationSeconds": 10,
+  "elapsedSeconds": 10.01,
+  "requests": 1801,
+  "successes": 1801,
+  "errors": 0,
+  "errorRate": 0,
+  "successRps": 179.92007992007993,
+  "p50": 3.2418,
+  "p95": 13.9218,
+  "p95All": 13.9218,
+  "timing": "k6 response.timings.duration: sending + waiting + receiving"
+}

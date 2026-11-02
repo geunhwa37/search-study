@@ -250,7 +250,7 @@ SearchPerformanceTest는 기본적으로 원본 데이터에 실제 HTTP 요청�
 | --- | --- |
 | 원본 9,707개 | [인덱스·실행 계획 점검과 3회차 비교](docs/comparison/trgm-9707/README.md) |
 | 분리한 10만 개 | [생성·3회차 비교·조건과 한계](docs/comparison/scale-100k/README.md) |
-| 동시 요청 1·5·10·20 | [동시 검색 탐색 결과·원시 기록](docs/comparison/concurrent-100k/README.md) |
+| k6 동시 요청 1·5·10·20 | [새 k6 측정 결과·집계 JSON](docs/comparison/k6-100k/README.md) |
 | 데이터 생성·일치 비율 | [생성 검증](docs/comparison/scale-100k/dataset-manifest.md) |
 
 두 규모 본 측정 총 24,000회가 정상 응답했다. ES가 항상 빠르지는 않았고,
@@ -269,19 +269,25 @@ ES 대상은 search.index-name으로 설정하며 기본값은 SEARCH_INDEX 환�
 
 이전 단일 실행 1,000회 기록은 [예비 측정](docs/comparison/performance-summary.md)에 보존한다.
 
-## 동시 검색 탐색 실험
+## k6 동시 검색 부하
+
+k6는 별도 프로그램이며 Spring 구현 의존성을 추가하지 않는다.
+프로젝트의 load-tests/k6/search.js에 API·가상 사용자·준비 및 측정 조건을 정의했다.
 
 ```powershell
-.\gradlew.bat prepareConcurrentDataset
-.\gradlew.bat concurrentLoadTest -PloadCandidate=A
-.\gradlew.bat concurrentLoadTest -PloadCandidate=B
-.\gradlew.bat concurrentLoadTest -PloadCandidate=C
+.\gradlew.bat k6LoadTest -Pk6Candidate=A
+.\gradlew.bat k6LoadTest -Pk6Candidate=B
+.\gradlew.bat k6LoadTest -Pk6Candidate=C
 ```
 
-기존 10만 개 DB·ES 데이터와 최적화 인덱스가 준비되어 있어야 한다.
-A용으로 benchmark_load_plain 테이블만 별도로 복사하며 원본이나 기존 인덱스를 삭제하지 않는다.
-각 단계 준비 3초·측정 요청 발행 10초의 단일 탐색이다. 측정용 DB·ES 연결 상한을 20개로 설정한다.
-동시 작업자는 응답 후 다음 요청을 보내며 실제 사용자 수·고정 요청 도착률·운영 최대 용량을 뜻하지 않는다.
-이번 혼합 검색어에서는 ES의 p95·처리량이 유리했고 동시 20개에서 B p95 31.6ms, C p95 12.0ms였다.
-B의 p50은 C보다 낮았으며 모든 요청이 ES에서 빠른 것은 아니다. 측정 102,720회와 준비 단계 오류는 모두 0회였다.
-전체 조건·한계·재현 명령은 위 동시 요청 문서에 있다. 일반 앱의 연결·계획 정책은 바꾸지 않는다.
+PATH에 k6가 없으면 -Pk6Executable로 실제 실행 파일 경로를 지정한다.
+Java 17과 기존 10만 개 DB·ES·A용 복사 테이블·B 인덱스가 준비되어 있어야 한다.
+K6SearchLoadTest는 앱을 준비하고 외부 k6 프로세스를 실행하며 요청 전송·집계는 k6가 맡는다.
+
+k6 2.3.0, VUs 1·5·10·20, 준비 3초 후 측정 요청 발행 10초의 단일 탐색이다.
+준비 제외 95,401회 모두 정상 응답했다. 동시 20 VUs에서 B p95 32.9ms·1,777건/초, C p95 12.7ms·2,344건/초였다.
+B의 p50은 C보다 낮았고 모든 요청이 ES에서 빠른 것은 아니다. 로컬·단기·인위적 검색어 혼합의 한계가 있다.
+
+[스크립트 실행 안내](load-tests/k6/README.md) / [k6 조건·결과](docs/comparison/k6-100k/README.md).
+[이전 Java HttpClient 측정](docs/comparison/concurrent-100k/README.md)은 보관했으며 k6 결과로 바꾸어 적지 않았다.
+두 측정은 시간 정의·집계·부하 발생기가 다르므로 수치를 합치지 않는다. 일반 앱 설정과 원본 상품 값은 유지했다.
